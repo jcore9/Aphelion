@@ -109,6 +109,8 @@ The recorded turn's `init` listed:
 - 5 built-in plugins: `cc-plugin-sec-default`, `cc-plugin-agents-md`, `cc-plugin-telemetry`, `cc-plugin-privacy` and `cc-plugin-plugin-authoring`
 - 3 skills, as above
 
+The recording was made before the adapter set `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`, so its `init` still shows `analytics_disabled: false`.
+
 That passes every check in the list above, and the replay test checks it on each CI run.
 
 ### Prompts are passed as typed
@@ -121,7 +123,7 @@ The cost: Claude Code also skips the context it would normally attach at the sta
 
 ### The environment Claude Code gets
 
-The SDK's `env` option replaces Claude Code's whole environment. The adapter copies only these variables from its own environment: `HOME`, `PATH`, `LANG`, `TZ`, `TMPDIR`, and the proxy variables `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` and `ALL_PROXY` in upper and lower case. It then sets `DISABLE_AUTOUPDATER=1` and `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`, so Claude Code doesn't update itself and runs no command in the background.
+The SDK's `env` option replaces Claude Code's whole environment. The adapter copies only these variables from its own environment: `HOME`, `PATH`, `LANG`, `TZ`, `TMPDIR`, and the proxy variables `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` and `ALL_PROXY` in upper and lower case. It then sets `DISABLE_AUTOUPDATER=1`, `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`. With these, Claude Code doesn't update itself, runs no command in the background, and sends no usage analytics or error reports. The sign-in check gets the same variables.
 
 An `ANTHROPIC_AUTH_TOKEN` or `CLAUDE_CODE_OAUTH_TOKEN` in the adapter's environment never reaches Claude Code. Claude Code finds its sign-in in `HOME`.
 

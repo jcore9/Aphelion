@@ -47,6 +47,7 @@ describe("claudeEnv", () => {
       no_proxy: "localhost",
       DISABLE_AUTOUPDATER: "1",
       CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1",
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
     });
   });
 
@@ -62,6 +63,7 @@ describe("claudeEnv", () => {
       ANTHROPIC_API_KEY: "sk-ant-fake",
       DISABLE_AUTOUPDATER: "1",
       CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1",
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
     });
     expect(claudeEnv(parent, "working")).toEqual(claudeEnv(parent));
     expect(claudeEnv(parent)).not.toHaveProperty("ANTHROPIC_API_KEY");
@@ -74,6 +76,7 @@ describe("claudeEnv", () => {
     expect(claudeEnv({})).toEqual({
       DISABLE_AUTOUPDATER: "1",
       CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1",
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
     });
   });
 
@@ -82,10 +85,12 @@ describe("claudeEnv", () => {
       claudeEnv({
         DISABLE_AUTOUPDATER: "0",
         CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "0",
+        CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "0",
       }),
     ).toEqual({
       DISABLE_AUTOUPDATER: "1",
       CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1",
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
     });
   });
 });

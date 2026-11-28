@@ -1347,6 +1347,7 @@ describe("opening a session", () => {
       PATH: "/usr/bin",
       DISABLE_AUTOUPDATER: "1",
       CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1",
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
     });
   });
 
