@@ -96,7 +96,20 @@ Trust lasts one turn. Each turn starts unchecked, and every tool call waits unti
 
 The adapter passes `skills: []` and disallows the `Skill` tool, so the model sees no skill and can't run one. A skill's files can still be on disk, where `Read` and `Bash` can reach them.
 
-The `init` also lists skill names. The adapter logs how many there are, with no names, but doesn't stop a session that lists any. Whether a bot's `init` lists none with these settings is a live check: the owner's next recording settles it. Once that recording shows an empty list, the adapter can stop a session that lists a skill.
+The `init` also lists skill names. The adapter logs how many there are, with no names, but doesn't stop a session that lists any.
+
+The recorded turn shows that `init` still lists three skills with these settings: `design`, `doctor` and `plugin-authoring`. `disableBundledSkills` doesn't remove them. They are safe for the reasons above. The model can't load a skill, because the `Skill` tool is disallowed. A slash command can't start one, because `verbatimPrompts` sends a prompt starting with `/` as plain text. So the adapter keeps logging the count and doesn't stop the session.
+
+### What `init` reports
+
+The recorded turn's `init` listed:
+
+- 7 tools: `Bash`, `Edit`, `Glob`, `Grep`, `NotebookEdit`, `Read` and `Write`
+- no MCP servers
+- 5 built-in plugins: `cc-plugin-sec-default`, `cc-plugin-agents-md`, `cc-plugin-telemetry`, `cc-plugin-privacy` and `cc-plugin-plugin-authoring`
+- 3 skills, as above
+
+That passes every check in the list above, and the replay test checks it on each CI run.
 
 ### Prompts are passed as typed
 
@@ -237,13 +250,15 @@ The adapter writes these lines to the log:
 bun scripts/record-claude-stream.ts --name tool-turn
 ```
 
-The script makes an empty folder in the system's temporary folder and sends a prompt that writes and reads one file there. It sends that folder in `initialize` and answers with the fixed rule. It prints each event, then writes `packages/claude-adapter/fixtures/tool-turn.jsonl` with one SDK message per line. The folder's path becomes `/work` and the home folder becomes `/home/bot`. It writes no file when the turn doesn't complete or when `checkStream` finds a broken rule. Pass `--prompt` to send another prompt. Read the file before you commit it, because it holds the model's reply and the tool output.
+The script makes an empty folder in the system's temporary folder and sends a prompt that writes and reads one file there. It sends that folder in `initialize` and answers with the fixed rule. It prints each event, then writes `packages/claude-adapter/fixtures/tool-turn.jsonl` with one SDK message per line. The folder's path becomes `/work`, the home folder becomes `/home/bot`, and `init`'s `messaging_socket_path` becomes a fixed value. The model streams a tool's input in pieces, and a path can break across them. So for each content block the script joins the pieces, cleans the joined text, and puts it in the block's first piece. The other pieces become empty, and the line count stays the same. It writes no file when the turn doesn't complete or when `checkStream` finds a broken rule. Pass `--prompt` to send another prompt. Read the file before you commit it, because it holds the model's reply and the tool output.
+
+The replay test, `packages/claude-adapter/src/replay.test.ts`, feeds `tool-turn.jsonl` to the adapter. Before each tool's result it calls the `PreToolUse` hook, and for `Write` it also calls `canUseTool`, as the recording shows Claude Code doing. It checks the events in order, the `the session reported 3 skills` log line, that the adapter allowed every call, and that `checkStream` finds no broken rule. A new recording that breaks one of these fails CI.
 
 ## Decision 0034's open points
 
 [Decision 0034](../decisions/0034-vendor-protocol-per-cli.md) left these points open. The code and the SDK's types settle part of each. The rest needs a signed-in Claude Code, so CI can't check it.
 
-1. **Does a read inside the bot's folder ask `canUseTool`?** The code doesn't depend on the answer. The `PreToolUse` hook applies the rule to every call, whether it asks or not. A live run should still record whether it asks.
+1. **Does a read inside the bot's folder ask `canUseTool`?** No. The recording ([`tool-turn.jsonl`](../../packages/claude-adapter/fixtures/tool-turn.jsonl)) shows a `Read` of `/work/hello.txt` that never asked: Claude Code allowed it from the default mode (`source: "config"`, `reason_type: "mode"`). The `Write` of the same folder did ask, and `canUseTool` answered it. The `PreToolUse` hook still applies the rule to both calls, which is why the code doesn't depend on this answer.
 2. **What does the SDK do with no `permissionMode`?** The SDK's types say Claude Code then picks the mode from the settings it loads, else `auto` where that mode exists. The adapter never leaves it out: it always passes `default`, and stops a turn whose `init` reports another mode.
 3. **Does `settingSources: []` still load root-owned managed settings?** The image ships Claude Code's managed settings file at `/etc/claude-code/managed-settings.json`, owned by root with mode `0644`, so `aphelion-bot` can read it but not change it. It sets `permissions.disableBypassPermissionsMode` and `permissions.disableAutoMode` to `"disable"`, which turn off the `bypassPermissions` and `auto` modes. The SDK's types say `settingSources: []` skips only the user, project and local files and still reads the managed file from disk. Whether Claude Code 2.1.330 really does is a live check for the owner. The adapter doesn't depend on it: it always passes `default`, and stops Claude Code if an `init` reports any other mode.
 4. **How do deny answers behave?** The adapter's deny carries only the fixed message, with no `interrupt`, so Claude Code should carry on with the turn. The hook's deny uses the SDK's `permissionDecision: "deny"`. A live run should check that Claude Code carries on after each, and what its `tool_result` looks like.
