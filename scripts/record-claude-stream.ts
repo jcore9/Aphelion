@@ -5,6 +5,7 @@ import { parseArgs } from "node:util";
 import { claudeAdapter } from "../packages/claude-adapter/src/adapter.ts";
 import { realpathOrMissing } from "../packages/claude-adapter/src/files.ts";
 import { recordingClaude } from "../packages/claude-adapter/src/record.ts";
+import { scrubMessages } from "../packages/claude-adapter/src/scrub.ts";
 import { folderRule } from "../packages/plugin-sdk/src/folder-rule.ts";
 import { checkStream, runTurn } from "../packages/plugin-sdk/src/testing.ts";
 
@@ -68,9 +69,6 @@ if (ended?.event.type !== "turn.end" || ended.event.reason !== "completed") {
   process.exit(1);
 }
 
-const scrub = (line: string) =>
-  line.replaceAll(folder, "/work").replaceAll(homedir(), "/home/bot");
-
 const fixtures = new URL(
   "../packages/claude-adapter/fixtures/",
   import.meta.url,
@@ -79,7 +77,10 @@ await mkdir(fixtures, { recursive: true });
 const file = new URL(`${values.name}.jsonl`, fixtures);
 await writeFile(
   file,
-  messages.map((message) => scrub(JSON.stringify(message))).join("\n") + "\n",
+  scrubMessages(
+    messages.map((message) => JSON.stringify(message)),
+    { folder, home: homedir() },
+  ).join("\n") + "\n",
 );
 console.log(
   `Wrote ${String(messages.length)} SDK messages to ${file.pathname}.`,
